@@ -17,18 +17,88 @@ namespace NotesWise.API.Services
         public AiService(HttpClient httpClient, IConfiguration configuration)
         {
             _httpClient = httpClient;
-            _openAiKey = configuration["OpenAi:ApiKey"] ?? "";
-            _geminiApiKey = configuration["Gemini:ApiKey"] ?? "";
+            //_openAiKey = configuration["OpenAi:ApiKey"] ?? "";
+            //_geminiApiKey = configuration["Gemini:ApiKey"] ?? "";
+
+            // Tenta no appsettings.json, se não achar pega das variáveis de ambiente
+            _openAiKey = configuration["OpenAi:ApiKey"]
+                         ?? Environment.GetEnvironmentVariable("OPENAI_API_KEY")
+                         ?? "";
+
+            _geminiApiKey = configuration["Gemini:ApiKey"]
+                            ?? Environment.GetEnvironmentVariable("GEMINI_API_KEY")
+                            ?? "";
         }
 
-        // public async Task<string> GenerateSummaryAsync(string content) // versão GEMINI
-        // {
-        //     return "";
-        // }
+        //public async Task<string> GenerateSummaryAsync(string content) // versão GEMINI
+        //{
+        //    var request = new
+        //    {
+        //        contents = new[] {
+        //             new {
+        //                 parts = new[]{
+        //                     new {
+        //                         text = $"Resuma este texto de forma concisa: {content}"
+        //                     }
+        //                 }
+        //             }
+        //         }
+        //    };
+
+        //    var json = JsonSerializer.Serialize(request);
+
+        //    var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
+
+        //    var httpRequest = new HttpRequestMessage(HttpMethod.Post, "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent")
+        //    {
+        //        Content = httpContent
+        //    };
+
+        //    httpRequest.Headers.Add("x-goog-api-key", $"{_geminiApiKey}");
+
+        //    var response = await _httpClient.SendAsync(httpRequest);
+
+        //    var responseText = await response.Content.ReadAsStringAsync();
+
+        //    Console.WriteLine(responseText);
+
+        //    var openAiResponse = JsonSerializer.Deserialize<GeminiTextResponse>(responseText);
+
+        //    var summary = openAiResponse.Candidates.First().Content.Parts.First().Text;
+
+        //    return summary;
+        //}
 
         public async Task<string> GenerateSummaryAsync(string content)
         {
-            return "";
+            var request = new OpenAiRequest
+            {
+                model = "gpt-4o-mini",
+                input = $"Resuma este texto de forma concisa: {content}"
+            };
+
+            var json = JsonSerializer.Serialize(request);
+
+            var httpContent = new StringContent(json, Encoding.UTF8, "application/json");
+
+            var httpRequest = new HttpRequestMessage(HttpMethod.Post, "https://api.openai.com/v1/responses")
+            {
+                Content = httpContent
+            };
+
+            httpRequest.Headers.Add("Authorization", $"Bearer {_openAiKey}");
+
+            var response = await _httpClient.SendAsync(httpRequest);
+
+            var responseText = await response.Content.ReadAsStringAsync();
+
+            Console.WriteLine(responseText);
+
+            var openAiResponse = JsonSerializer.Deserialize<OpenAiResponse>(responseText);
+
+            var summary = openAiResponse.output.First().content.First().text;
+
+            return summary;
         }
     }
 }
