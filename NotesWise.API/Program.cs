@@ -41,6 +41,9 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Habilita pegar variáveis do sistema
+builder.Configuration.AddEnvironmentVariables();
+
 // Configure MongoDB
 builder.Services.Configure<MongoDbSettings>(
     builder.Configuration.GetSection("MongoDB"));
